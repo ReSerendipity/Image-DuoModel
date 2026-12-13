@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.3](https://github.com/ReSerendipity/Image-DuoModel/compare/v2.3.2...v2.3.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **security:** bump filelock to 4.3.0 and apt-upgrade base image ([#197](https://github.com/ReSerendipity/Image-DuoModel/issues/197)) ([21d5a6d](https://github.com/ReSerendipity/Image-DuoModel/commit/21d5a6d5c7e35ff5761f15ae227393f13982b40e))
+
 ## [2.3.2](https://github.com/ReSerendipity/Image-DuoModel/compare/v2.3.1...v2.3.2) (2026-11-21)
 
 

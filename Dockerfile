@@ -2,8 +2,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# 安装系统依赖
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# 安装系统依赖：python:3.12-slim 是浮动 tag，显式 upgrade 才能拿到 deb13u6 等
+# 已修复的安全更新（libc6 / openssl / libzstd1 的 HIGH 都靠这一步消除）。
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Python 依赖

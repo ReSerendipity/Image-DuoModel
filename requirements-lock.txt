@@ -55,7 +55,7 @@ colorama==0.4.6
 comfy-aimdo==0.5.5
 comfy-kitchen==0.2.31
 controlnet_aux==0.0.10
-coverage==7.17.3
+coverage==7.17.5
 cryptography==50.0.2
 cyclonedx-python-lib==11.12.0
 defusedxml==0.7.1
@@ -78,7 +78,7 @@ httpcore==1.0.9
 httptools==0.8.0
 httpx==0.28.1
 huggingface_hub==1.31.0
-hypothesis==6.170.15
+hypothesis==6.170.23
 identify==2.6.19
 idna==3.20
 ImageIO==2.37.4

@@ -46,7 +46,7 @@ jobs:
     timeout-minutes: 30
     environment: staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Resolve image tag
         id: tag
@@ -59,7 +59,7 @@ jobs:
           fi
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
@@ -153,7 +153,7 @@ jobs:
 
       - name: Upload smoke report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: smoke-report-staging-${{ github.run_number }}
           path: smoke_report.json
@@ -188,7 +188,7 @@ jobs:
     timeout-minutes: 30
     environment: production   # 需要人工批准（GitHub environment protection rule）
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Refuse promotion from drill-verified staging
         env:
           HAS_STAGING: ${{ vars.HAS_STAGING_SECRETS }}

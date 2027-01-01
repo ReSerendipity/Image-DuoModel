@@ -284,8 +284,10 @@ jobs:
       - name: Install pip-audit
         run: pip install pip-audit
       - name: Run pip-audit (SCA) — blocks CI on high-severity CVEs
+        # 依赖豁免 #200：pillow 13.0.0 / CVE-2026-137940 无修复版本，复审截止 2027-03-31；
+        # 仅忽略该 CVE，其余公告仍一律拦截。
         run: |
-          pip-audit -r requirements.txt --strict
+          pip-audit -r requirements.txt --strict --ignore-vuln CVE-2026-137940
 
   smoke:
     name: Smoke Tests

@@ -564,6 +564,26 @@
   var MODE_LABEL_KEY = { AUTO: 'mode_auto', CONFIRM: 'mode_confirm', MANUAL_ASSIST: 'mode_manual' };
   var _sessionId = null;
   var _mode = 'AUTO';
+  var _sessionSeq = 0;
+
+  /* 会话 id 随机段：优先 Web Crypto 的密码学安全随机源（CodeQL js/insecure-randomness
+     要求安全上下文不得使用 Math.random）。极旧环境无 Web Crypto 时退回「时间熵 +
+     进程内递增序号」，仅作标签页内会话标识，不承担鉴权。 */
+  function randomSessionSuffix() {
+    try {
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        var buf = new Uint8Array(8);
+        window.crypto.getRandomValues(buf);
+        var hex = '';
+        for (var i = 0; i < buf.length; i++) {
+          hex += ('0' + buf[i].toString(16)).slice(-2);
+        }
+        return hex;
+      }
+    } catch (e) { /* 忽略，走确定性回退 */ }
+    _sessionSeq = (_sessionSeq + 1) % 65536;
+    return Date.now().toString(36) + _sessionSeq.toString(36);
+  }
 
   function sessionId() {
     if (_sessionId) return _sessionId;
@@ -575,7 +595,7 @@
       sid = window.sessionStorage.getItem('imm_agent_session');
     } catch (e) { /* 隐私模式下可能抛错 */ }
     if (!sid) {
-      sid = 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      sid = 'web-' + Date.now().toString(36) + '-' + randomSessionSuffix();
       try {
         window.sessionStorage.setItem('imm_agent_session', sid);
       } catch (e) { /* 忽略 */ }

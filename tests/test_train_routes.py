@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+import shutil
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +21,22 @@ from app.integrated_app.app_server import create_app
 from app.integrated_app.training.handoff import copy_into_lora_dir
 from app.integrated_app.training.runner import TrainingUnavailable
 from app.integrated_app.training.spec import TrainSpecError
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# 数据集校验端点只接受 security.allowed_base_dirs（outputs/data/workflows/pretrained_models）
+# 白名单内的目录，测试临时数据集放在 data/training/（已被 .gitignore 忽略）下。
+_TMP_DATASET_BASE = PROJECT_ROOT / "data" / "training" / "_pytest_train_routes"
+
+
+@pytest.fixture
+def allowed_dataset_folder():
+    """在白名单目录内建一个临时数据集目录，用例结束清理。"""
+    folder = _TMP_DATASET_BASE / uuid.uuid4().hex[:10]
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        yield folder
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 class FakeRunner:
@@ -311,10 +329,20 @@ def test_dataset_validate_rejects_relative_folder(tmp_path):
     assert resp.status_code == 400
 
 
-def test_dataset_validate_reports_problems(tmp_path):
+def test_dataset_validate_rejects_folder_outside_whitelist(tmp_path):
+    """白名单（allowed_base_dirs）之外的绝对路径必须 400，不能被任意目录探测。"""
     runner = FakeRunner(tmp_path / "training")
     ds = tmp_path / "ds"
     ds.mkdir()
+    with _client_with(runner)[0] as c:
+        resp = c.get(f"/api/train/datasets/validate?folder={ds}")
+    assert resp.status_code == 400
+    assert "白名单" in resp.json()["error"]["message"]
+
+
+def test_dataset_validate_reports_problems(allowed_dataset_folder):
+    runner = FakeRunner(allowed_dataset_folder / "training")
+    ds = allowed_dataset_folder
     (ds / "a.png").write_bytes(b"\x89PNG")  # 缺 caption
     with _client_with(runner)[0] as c:
         body = c.get(f"/api/train/datasets/validate?folder={ds}").json()
@@ -323,10 +351,9 @@ def test_dataset_validate_reports_problems(tmp_path):
     assert len(body["missing_caption"]) == 1
 
 
-def test_dataset_validate_ok(tmp_path):
-    runner = FakeRunner(tmp_path / "training")
-    ds = tmp_path / "ds"
-    ds.mkdir()
+def test_dataset_validate_ok(allowed_dataset_folder):
+    runner = FakeRunner(allowed_dataset_folder / "training")
+    ds = allowed_dataset_folder
     (ds / "a.png").write_bytes(b"\x89PNG")
     (ds / "a.txt").write_text("cat", encoding="utf-8")
     with _client_with(runner)[0] as c:
@@ -335,10 +362,9 @@ def test_dataset_validate_ok(tmp_path):
     assert body["paired_count"] == 1
 
 
-def test_dataset_validate_check_resolution_reports_decode(tmp_path):
-    runner = FakeRunner(tmp_path / "training")
-    ds = tmp_path / "ds"
-    ds.mkdir()
+def test_dataset_validate_check_resolution_reports_decode(allowed_dataset_folder):
+    runner = FakeRunner(allowed_dataset_folder / "training")
+    ds = allowed_dataset_folder
     from PIL import Image
 
     Image.new("RGB", (512, 512), (10, 20, 30)).save(ds / "good.png")
@@ -351,10 +377,9 @@ def test_dataset_validate_check_resolution_reports_decode(tmp_path):
     assert body["image_sizes"]["good.png"] == [512, 512]
 
 
-def test_dataset_validate_default_does_not_decode(tmp_path):
-    runner = FakeRunner(tmp_path / "training")
-    ds = tmp_path / "ds"
-    ds.mkdir()
+def test_dataset_validate_default_does_not_decode(allowed_dataset_folder):
+    runner = FakeRunner(allowed_dataset_folder / "training")
+    ds = allowed_dataset_folder
     (ds / "bad.png").write_bytes(b"\x89PNG")  # 损坏，但默认不解码
     (ds / "bad.txt").write_text("x", encoding="utf-8")  # 配对齐全
     with _client_with(runner)[0] as c:

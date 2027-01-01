@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.3.3](https://github.com/ReSerendipity/Image-DuoModel/compare/v2.3.2...v2.3.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **security:** bump filelock to 4.3.0 and apt-upgrade base image ([#197](https://github.com/ReSerendipity/Image-DuoModel/issues/197)) ([21d5a6d](https://github.com/ReSerendipity/Image-DuoModel/commit/21d5a6d5c7e35ff5761f15ae227393f13982b40e))
+* **security:** 修复 CodeQL high — 训练模块 path-injection ×3 + 会话 id insecure-randomness ([#202](https://github.com/ReSerendipity/Image-DuoModel/issues/202)) ([7795116](https://github.com/ReSerendipity/Image-DuoModel/commit/7795116cc217318c1914cccde8d8ff8e40b75a3b))
+* **security:** 升级 transformers 至 5.25.0，落地 pillow 豁免与依赖闭包 ([#201](https://github.com/ReSerendipity/Image-DuoModel/issues/201)) ([c76f91b](https://github.com/ReSerendipity/Image-DuoModel/commit/c76f91b52bc714ce24d5e8211b6ad133954b4ad0)), closes [#200](https://github.com/ReSerendipity/Image-DuoModel/issues/200)
+
 ## [2.3.2](https://github.com/ReSerendipity/Image-DuoModel/compare/v2.3.1...v2.3.2) (2026-11-21)
 
 

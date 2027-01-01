@@ -116,13 +116,21 @@ class TrainingStore:
         再补上 ``.json`` 后缀——**别忘了后缀**：第一版漏了它，
         ``save`` 写 ``<id>.json`` 而 ``load`` 找 ``<id>``，状态永远读不到
         （测试 ``test_training_store.py`` 当场抓到）。
+
+        最后再对拼好的路径做 ``os.path.realpath`` 规范化 + 根目录前缀校验
+        （fail-closed）：规范化后必须仍位于 ``<training_root>/jobs`` 之下，
+        否则视为越界返回 ``None``（防符号链接/相对段逃逸）。
         """
         stem = Path(str(job_id)).name
         if not stem or stem in {".", ".."}:
             return None
         if not stem.endswith(".json"):
             stem = f"{stem}.json"
-        return self.jobs_dir / stem
+        jobs_root = os.path.realpath(str(self.jobs_dir))
+        candidate = os.path.realpath(os.path.join(jobs_root, stem))
+        if not candidate.startswith(jobs_root + os.sep):
+            return None
+        return Path(candidate)
 
 
 # 全局写锁：后台训练线程与测试可能并发写同一批状态文件

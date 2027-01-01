@@ -18,12 +18,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ..config import get_config
+from ..security.path_guard import PathGuard, PathGuardError
 from ..training.dataset import validate_dataset
 from ..training.handoff import final_lora_path
 from ..training.runner import TrainingRunner, TrainingUnavailable, preflight_spec
@@ -105,7 +107,7 @@ def _to_spec(payload: TrainJobRequest) -> TrainJobSpec:
 @router.get("/datasets/validate")
 async def datasets_validate(
     request: Request,
-    folder: str = Query(..., description="数据集目录（建议绝对路径）"),
+    folder: str = Query(..., description="数据集目录（绝对路径；须位于允许目录白名单内）"),
     caption_ext: str = Query("txt", description="caption 后缀，不含点"),
     check_resolution: bool = Query(False, description="真实解码每张图：暴露损坏/报告尺寸/标分辨率异常"),
     min_size: int = Query(256, description="分辨率校验允许的最小边长"),
@@ -117,6 +119,9 @@ async def datasets_validate(
     只校验、不搬运、不改写；校验失败时返回 200 + 报告（``ok:false``），
     路径非法/目录不存在传参错误才返回 400。
 
+    ``folder`` 须为绝对路径且落在 ``security.allowed_base_dirs`` 白名单内
+    （PathGuard 校验 + 规范化后根目录前缀复核，防任意目录探测），越界返回 400。
+
     ``check_resolution=true`` 时顺带真实解码每张图，报告 ``corrupt_images`` /
     ``image_sizes`` / ``resolution_issues``（解码是 IO 重活，默认不跑）。
     """
@@ -125,8 +130,20 @@ async def datasets_validate(
     path = Path(folder)
     if not path.is_absolute():
         raise HTTPException(400, detail=f"folder 必须是绝对路径（收到 {folder!r}）")
+    cfg = get_config()
+    guard = PathGuard(cfg.security.allowed_base_dirs, cfg.project_root)
+    try:
+        resolved = guard.resolve(folder)
+    except PathGuardError as exc:
+        raise HTTPException(400, detail=f"folder 不在允许的目录白名单内：{exc}") from exc
+    # 规范化 + 显式前缀校验（CodeQL py/path-injection 可识别的包含性判定）：
+    # 真实路径必须位于项目根目录之下（白名单目录均为其子目录）。
+    real = os.path.realpath(str(resolved))
+    allowed_root = os.path.realpath(str(cfg.project_root))
+    if not real.startswith(allowed_root + os.sep):
+        raise HTTPException(400, detail="folder 不在允许的目录白名单内")
     report = validate_dataset(
-        path,
+        Path(real),
         caption_ext=caption_ext,
         strict=False,
         check_resolution=check_resolution,
